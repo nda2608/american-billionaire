@@ -94,3 +94,11 @@ Mở `http://localhost:5179/my-de.html` (thêm `?theme=day` để vào thẳng b
 - Vẫn giữ "Chơi với bot" (chơi một mình) và `?auto`.
 - Đã thử 2 tab + 1 bot: đồng bộ đúng, khách rời phòng thì bot thay.
 - CHƯA làm: đưa lên mạng cho bạn bè ở xa. Link localhost chỉ mở được trên máy này.
+
+## 2026-12-18 — Đưa game lên mạng (Render, miễn phí)
+- Link chơi: https://american-billionaire.onrender.com  (gửi link phòng dạng `...onrender.com/?room=MÃ`)
+- Mã nguồn: https://github.com/nda2608/american-billionaire (nhánh `main`). Render tự deploy lại mỗi lần push lên `main`.
+- Render chạy `npm ci --include=dev && npm run build` rồi `npm start` (= `node server/index.js`: phục vụ `dist/` + phòng chơi `/ws`). Cấu hình ở `render.yaml`.
+- Gói Free: ngủ sau ~15 phút không ai vào, lần mở đầu chờ ~50 giây. Phòng lưu trong RAM, server ngủ/khởi động lại thì mất phòng.
+- Chạy thử bản build trên máy: `npm run build` rồi `PORT=8090 npm start`.
+- Đã thử trên link thật: tạo phòng, khách vào bằng link, sẵn sàng, bắt đầu, lật thẻ, chơi vài lượt — đồng bộ đúng.
