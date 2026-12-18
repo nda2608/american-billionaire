@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 // Vẽ mặt ô kiểu "đêm neon" lên canvas. Mọi chữ đều đứng thẳng theo hướng người chơi.
-export const PX = 256;
+export const PX = 320; // độ phân giải mặt ô: cao hơn để chữ nét
 const HEAD = '"Oswald", "Arial Narrow", sans-serif';
 let T; // bảng màu theo chủ đề
 const THEMES = {
@@ -31,13 +31,13 @@ function wrap(g, text, maxW) {
 
 // Tự thu nhỏ cỡ chữ đến khi vừa khung
 function fit(g, text, maxW, maxLines, size, weight = 600) {
-  for (let s = size; s >= 28; s -= 2) {
+  for (let s = size; s >= 34; s -= 2) {
     g.font = `${weight} ${s}px ${HEAD}`;
     const lines = wrap(g, text, maxW);
     if (lines.length <= maxLines && lines.every((l) => g.measureText(l).width <= maxW)) return { lines, s };
   }
-  g.font = `${weight} 28px ${HEAD}`;
-  return { lines: wrap(g, text, maxW), s: 28 };
+  g.font = `${weight} 34px ${HEAD}`;
+  return { lines: wrap(g, text, maxW), s: 34 };
 }
 
 function lines(g, ls, cx, cy, lh) {
@@ -200,12 +200,14 @@ function icon(g, type, cx, cy, size) {
 export function drawTile(tile, pl, groups, theme = 'night') {
   T = THEMES[theme];
   const GOLD = T.gold;
-  const pw = Math.round(pl.sx * PX);
-  const ph = Math.round(pl.sz * PX);
+  // vẽ theo hệ 256 đơn vị rồi phóng lên PX: giữ nguyên bố cục, tăng độ nét
+  const pw = Math.round(pl.sx * 256);
+  const ph = Math.round(pl.sz * 256);
   const cv = document.createElement('canvas');
-  cv.width = pw;
-  cv.height = ph;
+  cv.width = Math.round(pw * (PX / 256));
+  cv.height = Math.round(ph * (PX / 256));
   const g = cv.getContext('2d');
+  g.scale(PX / 256, PX / 256);
 
   // nền tối + khung chỉ vàng
   g.fillStyle = T.edge;
@@ -254,19 +256,17 @@ export function drawTile(tile, pl, groups, theme = 'night') {
 
     const cx = box.x + box.w / 2;
     const landscape = box.w > box.h;
-    const { lines: nl, s } = fit(g, tile.name.toUpperCase(), box.w - 24, landscape ? 2 : 3, landscape ? 62 : 62, 700);
-    const nameY = box.y + box.h * (landscape ? 0.34 : 0.36);
+    // bỏ dòng tên bang (quá nhỏ, khó đọc) để tên địa danh và giá to hơn
+    const { lines: nl, s } = fit(g, tile.name.toUpperCase(), box.w - 18, landscape ? 2 : 3, landscape ? 80 : 74, 700);
+    const nameY = box.y + box.h * (landscape ? 0.37 : 0.4);
     g.fillStyle = T.name;
     glow(g, T.nameGlow, 10);
-    lines(g, nl, cx, nameY, s * 1.14); // chừa chỗ cho dấu chồng (Ầ, Ổ)
+    lines(g, nl, cx, nameY, s * 1.1); // chừa chỗ cho dấu chồng (Ầ, Ổ)
     g.shadowBlur = 0;
-    g.fillStyle = T.sub;
-    g.font = `600 ${landscape ? 38 : 36}px ${HEAD}`;
-    g.fillText(tile.sub.toUpperCase(), cx, box.y + box.h * (landscape ? 0.64 : 0.66));
     g.fillStyle = GOLD;
     glow(g, T.goldGlow, 14);
-    g.font = `700 ${landscape ? 66 : 62}px ${HEAD}`;
-    g.fillText(`$${tile.price}`, cx, box.y + box.h * 0.85);
+    g.font = `700 ${landscape ? 82 : 76}px ${HEAD}`;
+    g.fillText(`$${tile.price}`, cx, box.y + box.h * 0.82);
   } else if (pl.corner) {
     const c = pw / 2;
     if (tile.type === 'go') {
@@ -301,34 +301,34 @@ export function drawTile(tile, pl, groups, theme = 'night') {
       icon(g, tile.type, ix, box.y + box.h / 2, 150);
       g.fillStyle = T.name;
       glow(g, T.nameGlow, 10);
-      const { lines: nl, s } = fit(g, tile.name.toUpperCase(), box.w * 0.6, 2, 50, 700);
+      const { lines: nl, s } = fit(g, tile.name.toUpperCase(), box.w * 0.6, 2, 62, 700);
       lines(g, nl, tx, box.y + box.h * 0.3, s * 1.12);
       g.shadowBlur = 0;
       if (tile.sub) {
         g.fillStyle = T.sub;
-        g.font = `600 30px ${HEAD}`;
+        g.font = `600 36px ${HEAD}`;
         g.fillText(tile.sub.toUpperCase(), tx, box.y + box.h * 0.6);
       }
       g.fillStyle = GOLD;
       glow(g, T.goldGlow, 12);
-      g.font = `700 54px ${HEAD}`;
+      g.font = `700 64px ${HEAD}`;
       g.fillText(bottom, tx, box.y + box.h * 0.8);
     } else {
       const cx = box.x + box.w / 2;
       g.fillStyle = T.name;
       glow(g, T.nameGlow, 10);
-      const { lines: nl, s } = fit(g, tile.name.toUpperCase(), box.w - 20, 2, 52, 700);
+      const { lines: nl, s } = fit(g, tile.name.toUpperCase(), box.w - 16, 2, 64, 700);
       lines(g, nl, cx, box.y + box.h * 0.17, s * 1.12);
       g.shadowBlur = 0;
       if (tile.sub) {
         g.fillStyle = T.sub;
-        g.font = `600 32px ${HEAD}`;
-        g.fillText(tile.sub.toUpperCase(), cx, box.y + box.h * 0.3);
+        g.font = `600 36px ${HEAD}`;
+        g.fillText(tile.sub.toUpperCase(), cx, box.y + box.h * 0.31);
       }
       icon(g, tile.type, cx, box.y + box.h * 0.55, 160);
       g.fillStyle = GOLD;
       glow(g, T.goldGlow, 12);
-      g.font = `700 54px ${HEAD}`;
+      g.font = `700 64px ${HEAD}`;
       g.fillText(bottom, cx, box.y + box.h * 0.87);
     }
   }

@@ -241,15 +241,15 @@ export function createToken(kind, color) {
 
 // ---------- Quân cờ tượng đứng (hình chibi tách nền, luôn quay mặt về camera) ----------
 const texLoader = new THREE.TextureLoader();
-const FIG_H = 0.78;
+const FIG_H = 1.6;
 export function createFigure(key, color, fallbackKind) {
   const g = new THREE.Group();
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.21, 0.05, 32), DARK);
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.27, 0.05, 32), DARK);
   base.position.y = 0.025;
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.016, 8, 40), new THREE.MeshStandardMaterial({ color: '#000', emissive: color, emissiveIntensity: 3 }));
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.022, 8, 40), new THREE.MeshStandardMaterial({ color: '#000', emissive: color, emissiveIntensity: 3 }));
   ring.rotation.x = Math.PI / 2;
   ring.position.y = 0.052;
-  const top = new THREE.Mesh(new THREE.CylinderGeometry(0.175, 0.175, 0.012, 32), new THREE.MeshStandardMaterial({ color, metalness: 0.4, roughness: 0.3 }));
+  const top = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.23, 0.012, 32), new THREE.MeshStandardMaterial({ color, metalness: 0.4, roughness: 0.3 }));
   top.position.y = 0.056;
   g.add(base, ring, top);
   [base, ring, top].forEach((o) => (o.castShadow = o.receiveShadow = true));
@@ -284,6 +284,38 @@ export function createFigure(key, color, fallbackKind) {
       t.children.slice(3).forEach((c) => pivot.add(c));
     },
   );
+  return g;
+}
+
+// ---------- Cờ đuôi nheo đánh dấu chủ đất (màu nhân vật, luôn quay về camera) ----------
+const POLE_H = 0.62;
+const flagGeo = (() => {
+  const sh = new THREE.Shape();
+  sh.moveTo(0, 0);
+  sh.lineTo(0.36, -0.12);
+  sh.lineTo(0, -0.24);
+  sh.closePath();
+  const g = new THREE.ExtrudeGeometry(sh, { depth: 0.015, bevelEnabled: false });
+  g.translate(0.012, POLE_H - 0.02, -0.0075);
+  return g;
+})();
+export function createFlag() {
+  const g = new THREE.Group();
+  const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.04, 16), DARK);
+  foot.position.y = 0.02;
+  const face = new THREE.Group();
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, POLE_H, 8), new THREE.MeshStandardMaterial({ color: '#e8e8ee', metalness: 0.8, roughness: 0.3 }));
+  pole.position.y = POLE_H / 2;
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 8), new THREE.MeshStandardMaterial({ color: '#ffd45a', metalness: 1, roughness: 0.25 }));
+  knob.position.y = POLE_H + 0.01;
+  const mat = new THREE.MeshStandardMaterial({ color: '#fff', emissive: '#fff', emissiveIntensity: 0.35, roughness: 0.5, side: THREE.DoubleSide });
+  const cloth = new THREE.Mesh(flagGeo, mat);
+  face.add(pole, knob, cloth);
+  g.add(foot, face);
+  g.traverse((o) => o.isMesh && (o.castShadow = true));
+  g.scale.setScalar(1.4);
+  g.userData.face = face;
+  g.userData.setColor = (c) => (mat.color.set(c), mat.emissive.set(c));
   return g;
 }
 

@@ -173,7 +173,7 @@ export function buildBoard(scene, anisotropy = 8) {
       }
       neons.forEach((m) => (m.emissiveIntensity = day ? 0.5 : 1.8));
       sideMat.color.set(day ? '#2c2f3d' : '#0d1233');
-      under.visible = !day;
+      under.visible = false; // nền thảm cỏ: bỏ quầng sáng neon dưới bàn cờ
       wood.color.set(day ? '#6b3f22' : '#2a170d');
     },
     tileMeshes: tiles.map((t) => t.mesh),

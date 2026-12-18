@@ -6,16 +6,16 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { buildBoard, TILES, GROUPS } from './board.js';
 import { buildCity, PLAZA_TOP } from './city.js';
-import { createDice, createFigure, createHouse, createHotel } from './pieces.js';
+import { createDice, createFigure, createHouse, createHotel, createFlag } from './pieces.js';
 import { createGame, revealIntro, setupRules, setupExit } from './game.js';
 import { runLobby } from './lobby.js';
 import { mountAudioButtons } from './audio.js';
 import './style.css';
 
 const VIEWS = {
-  top: { phi: 0.0001, theta: 0, dist: 30 },
+  top: { phi: 0.0001, theta: 0, dist: 29 },
   tilt: { phi: 0.55, theta: 0, dist: 29 },
-  '3d': { phi: 0.92, theta: 0.32, dist: 30 },
+  '3d': { phi: 0.92, theta: 0.32, dist: 29 },
 };
 
 const SKY = {
@@ -64,7 +64,8 @@ async function init() {
   renderer.toneMappingExposure = 0.95;
 
   const scene = new THREE.Scene();
-  const skies = { night: skyTexture(SKY.night), day: skyTexture(SKY.day) };
+  // ban ngày: trời xanh nhạt, chân trời hoà vào thảm cỏ
+  const skies = { night: skyTexture(SKY.night), day: skyTexture(['#5fa6ea', '#8cc3f2', '#c4e2f4', '#d9eed6']) };
   scene.background = skies.night;
   scene.fog = new THREE.FogExp2('#0a0d2c', 0.012);
 
@@ -136,6 +137,72 @@ async function init() {
   floor.receiveShadow = true;
   scene.add(floor);
 
+  // Thảm cỏ công viên (ban ngày): vẽ bằng canvas, lặp lại trên sàn
+  const grassTex = (() => {
+    const N = 512;
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = N;
+    const g = cv.getContext('2d');
+    g.fillStyle = '#4f9a3a';
+    g.fillRect(0, 0, N, N);
+    // mảng đậm nhạt lớn cho cỏ không bị đều
+    for (let k = 0; k < 40; k++) {
+      const x = Math.random() * N, y = Math.random() * N, r = 40 + Math.random() * 90;
+      const gr = g.createRadialGradient(x, y, 0, x, y, r);
+      const c = Math.random() < 0.5 ? '70,140,48' : '96,170,62';
+      gr.addColorStop(0, `rgba(${c},0.55)`);
+      gr.addColorStop(1, `rgba(${c},0)`);
+      g.fillStyle = gr;
+      for (const dx of [-N, 0, N]) for (const dy of [-N, 0, N]) g.fillRect(x - r + dx, y - r + dy, r * 2, r * 2);
+    }
+    // ngọn cỏ
+    const shades = ['#3f8a2e', '#5aa844', '#6cbc4f', '#357a27', '#7ccb5a'];
+    for (let k = 0; k < 9000; k++) {
+      const x = Math.random() * N, y = Math.random() * N, h = 3 + Math.random() * 6;
+      g.strokeStyle = shades[k % shades.length];
+      g.lineWidth = 1 + Math.random() * 0.8;
+      g.beginPath();
+      g.moveTo(x, y);
+      g.lineTo(x + (Math.random() - 0.5) * 3, y - h);
+      g.stroke();
+    }
+    // vài bông hoa dại
+    for (let k = 0; k < 60; k++) {
+      g.fillStyle = ['#fff7c2', '#ffffff', '#ffd45a', '#ffb3d1'][k % 4];
+      g.beginPath();
+      g.arc(Math.random() * N, Math.random() * N, 1.6, 0, Math.PI * 2);
+      g.fill();
+    }
+    const t = new THREE.CanvasTexture(cv);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(28, 28);
+    t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    return t;
+  })();
+
+  // Ban đêm: ánh trăng bạc phủ dịu lên bãi cỏ quanh bàn cờ (không cần cột đèn)
+  const moonGlow = (() => {
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 256;
+    const g = cv.getContext('2d');
+    const gr = g.createRadialGradient(128, 128, 30, 128, 128, 128);
+    gr.addColorStop(0, 'rgba(170,215,200,0.2)');
+    gr.addColorStop(0.5, 'rgba(130,190,170,0.09)');
+    gr.addColorStop(1, 'rgba(120,160,255,0)');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 256, 256);
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry(52, 52),
+      new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }),
+    );
+    m.rotation.x = -Math.PI / 2;
+    m.position.y = -0.6;
+    m.userData.noShadow = true;
+    scene.add(m);
+    return m;
+  })();
+
   const board = buildBoard(scene, renderer.capabilities.getMaxAnisotropy());
   const city = buildCity(scene);
   const dice = createDice(scene, PLAZA_TOP);
@@ -155,7 +222,7 @@ async function init() {
   composer.addPass(new OutputPass());
 
   // Vòng sáng đánh dấu người đang tới lượt
-  const marker = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.03, 10, 48), new THREE.MeshStandardMaterial({ color: '#000', emissive: '#ffffff', emissiveIntensity: 3.5 }));
+  const marker = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.035, 10, 48), new THREE.MeshStandardMaterial({ color: '#000', emissive: '#ffffff', emissiveIntensity: 3.5 }));
   marker.rotation.x = -Math.PI / 2;
   scene.add(marker);
   const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.26, 4), marker.material);
@@ -164,9 +231,11 @@ async function init() {
 
   // ---------- Góc nhìn ----------
   let anim = null;
-  const fitDist = (d) => d * Math.max(1, 1.45 / camera.aspect);
+  const fitDist = (d) => d * Math.max(1, 1.45 / (innerWidth / innerHeight));
   function setView(name) {
     const v = VIEWS[name];
+    // zoom ra xa nhất = đúng khung nhìn mặc định
+    controls.maxDistance = fitDist(29);
     const from = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
     let dT = v.theta - from.theta;
     dT = Math.atan2(Math.sin(dT), Math.cos(dT));
@@ -192,7 +261,7 @@ async function init() {
   // ---------- Ván chơi ----------
   let activePawn = null;
   const game = createGame({
-    board, dice, scene, camera, createFigure, createHouse, createHotel,
+    board, dice, scene, camera, createFigure, createHouse, createHotel, createFlag,
     onActive(pawn, color) {
       activePawn = pawn;
       marker.material.emissive.set(color);
@@ -208,9 +277,42 @@ async function init() {
     },
   });
 
-  addEventListener('resize', () => {
-    camera.aspect = innerWidth / innerHeight;
+  // Canh bàn cờ vào khoảng trống giữa bảng người chơi (trái) và cột điều khiển (phải):
+  // dựng hình lớn hơn màn hình rồi lấy đúng khung cần, để không panel nào che bàn cờ.
+  function frameCamera() {
+    const W = innerWidth;
+    const H = innerHeight;
+    const side = document.getElementById('side')?.getBoundingClientRect();
+    const pl = document.getElementById('players')?.getBoundingClientRect();
+    let L = 0, R = W, T = 0, B = H - 28; // chừa khoảng trống dưới đáy
+    if (side && side.width) {
+      if (side.top > H * 0.45) B = side.top - 10; // điện thoại: cột thành thanh đáy
+      else R = side.left - 10;
+    }
+    if (pl && pl.width && pl.right < W * 0.45) L = pl.right + 10;
+    const lg = document.getElementById('logo')?.getBoundingClientRect();
+    if (lg && lg.height) T = lg.bottom + 10; // chữ AMERICAN BILLIONAIRE không đè lên bàn cờ
+    // bàn cờ (góc nghiêng) rộng cỡ 1.25 lần chiều cao màn hình
+    const s = Math.min(1, (R - L) / Math.min(W, H * 1.25), (B - T) / H);
+    const fw = W * s; // khung đầy đủ nhỏ hơn màn hình = bàn cờ thu nhỏ theo tỉ lệ s
+    const fh = H * s;
+    camera.aspect = W / H;
+    camera.setViewOffset(fw, fh, fw / 2 - (L + R) / 2, fh / 2 - (T + B) / 2, W, H);
     camera.updateProjectionMatrix();
+  }
+  frameCamera();
+  requestAnimationFrame(frameCamera);
+  new ResizeObserver(() => frameCamera()).observe(document.getElementById('side'));
+  new ResizeObserver(() => frameCamera()).observe(document.getElementById('players'));
+  let resizeT = 0;
+  addEventListener('resize', () => {
+    frameCamera();
+    // canh lại khoảng cách camera theo khung mới
+    clearTimeout(resizeT);
+    resizeT = setTimeout(() => {
+      const on = document.querySelector('[data-view].on');
+      if (on) setView(on.dataset.view);
+    }, 250);
     renderer.setSize(innerWidth, innerHeight);
     composer.setSize(innerWidth, innerHeight);
   });
@@ -221,8 +323,8 @@ async function init() {
     day: { window: 0, neon: 0.3, lamp: 0.05, glow: 0 },
   };
   const THEME = {
-    night: { exposure: 0.95, bloom: [0.5, 0.9], fog: ['#0a0d2c', 0.012], hemi: ['#5d6dff', '#120a1a', 0.45], key: ['#a9bcff', 1.2, [-12, 22, -8]], fill: ['#ffbe7a', 0.4], floor: '#070a1e', env: 0.6 },
-    day: { exposure: 1.0, bloom: [0.04, 1.0], fog: ['#3f78c8', 0.0015], hemi: ['#d8e8ff', '#3a2f24', 0.55], key: ['#fff0d6', 2.5, [-10, 20, 9]], fill: ['#9ec2ff', 0.25], floor: '#2a2520', env: 0.4 },
+    night: { exposure: 0.95, bloom: [0.5, 0.9], fog: ['#0b1426', 0.01], hemi: ['#5d6dff', '#120a1a', 0.45], key: ['#a9bcff', 1.2, [-12, 22, -8]], fill: ['#ffbe7a', 0.4], floor: '#5b8f74', env: 0.6 },
+    day: { exposure: 1.0, bloom: [0.04, 1.0], fog: ['#cfe6d6', 0.006], hemi: ['#d8e8ff', '#3a2f24', 0.55], key: ['#fff0d6', 2.5, [-10, 20, 9]], fill: ['#9ec2ff', 0.25], floor: '#ffffff', env: 0.4 },
   };
   function applyTheme(name) {
     const T = THEME[name];
@@ -245,8 +347,12 @@ async function init() {
     warm.color.set(T.fill[0]);
     warm.intensity = T.fill[1];
     floorMat.color.set(T.floor);
-    floorMat.metalness = name === 'day' ? 0.1 : 0.4;
-    floorMat.roughness = name === 'day' ? 0.7 : 0.35;
+    floorMat.metalness = 0;
+    floorMat.roughness = 0.95;
+    // thảm cỏ cả ngày lẫn đêm; đêm thì tối màu dưới ánh trăng, có vũng sáng của đèn công viên
+    floorMat.map = grassTex;
+    moonGlow.visible = name === 'night';
+    floorMat.needsUpdate = true;
     stars.visible = name === 'night';
     scene.traverse((o) => {
       const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
@@ -267,9 +373,9 @@ async function init() {
     document.querySelectorAll('[data-theme-btn]').forEach((b) => b.classList.toggle('on', b.dataset.themeBtn === name));
   }
   document.querySelectorAll('[data-theme-btn]').forEach((b) => b.addEventListener('click', () => applyTheme(b.dataset.themeBtn)));
-  applyTheme(new URLSearchParams(location.search).get('theme') === 'day' ? 'day' : 'night');
+  applyTheme(new URLSearchParams(location.search).get('theme') === 'night' ? 'night' : 'day');
 
-  setView('3d');
+  setView('tilt');
   // Tối ưu: bóng đổ chỉ tính lại cách 1 khung hình (vật chuyển động chỉ có xe, thuyền nhỏ)
   renderer.shadowMap.autoUpdate = false;
   camera.layers.enable(1); // lớp chi tiết (cây, nhà, xe)
@@ -297,10 +403,10 @@ async function init() {
     const p = activePawn ? activePawn.position : new THREE.Vector3(0, -9, 0);
     marker.position.set(p.x, 0.2, p.z);
     marker.scale.setScalar(1 + Math.sin(t * 5) * 0.08);
-    arrow.position.set(p.x, 1.42 + Math.sin(t * 5.5) * 0.08, p.z);
+    arrow.position.set(p.x, 2.2 + Math.sin(t * 5.5) * 0.08, p.z);
     arrow.rotation.y = t * 1.6;
     // quân cờ tượng đứng luôn quay mặt về camera
-    for (const pw of game.pawns) {
+    for (const pw of [...game.pawns, ...game.flags]) {
       const f = pw.userData.face;
       if (f) f.rotation.y = Math.atan2(camera.position.x - pw.position.x, camera.position.z - pw.position.z);
     }

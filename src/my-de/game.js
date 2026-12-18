@@ -80,7 +80,7 @@ const dieFace = (v) =>
 
 // mode.kind: 'solo' (chơi với bot trên 1 máy) · 'host' (chủ phòng: chạy luật, phát sự kiện) · 'client' (khách: chỉ hiển thị)
 export function createGame(ctx) {
-  const { board, dice, scene, createFigure, createHouse, createHotel, onActive } = ctx;
+  const { board, dice, scene, createFigure, createHouse, createHotel, createFlag, onActive } = ctx;
   const mode = { kind: 'solo', myCid: null, hostId: null };
   const S = { players: [], own: TILES.map(() => ({ owner: -1, houses: 0, mortgaged: false })), turn: 0, lastSum: 7, curses: [], over: false, round: 1, maxRounds: 30, turnCount: 0 };
 
@@ -193,7 +193,16 @@ export function createGame(ctx) {
     active(pid) {
       const pl = VS.snap?.players[pid];
       onActive(VS.pawns[pid], pl ? pl.color : '#fff');
-      if (pl && isMine(pl)) sfx.turn();
+      if (pl && isMine(pl)) {
+        sfx.whistle();
+        // đang ở tab khác: nháy tiêu đề tab để biết tới lượt
+        if (document.hidden) {
+          const old = document.title;
+          let on = false;
+          const it = setInterval(() => (document.title = (on = !on) ? '🔔 TỚI LƯỢT BẠN!' : old), 900);
+          addEventListener('visibilitychange', () => (clearInterval(it), (document.title = old)), { once: true });
+        }
+      }
     },
     phase(pid) {
       VS.phase = pid;
@@ -232,7 +241,23 @@ export function createGame(ctx) {
       })
       .join('');
     $('round').innerHTML = `VÒNG <b>${Math.min(d.round, d.maxRounds)}</b> / ${d.maxRounds}`;
-    $('turn').innerHTML = cur ? `LƯỢT CỦA <b style="color:${cur.color}">${isMine(cur) ? 'BẠN' : cur.name.toUpperCase()}</b>` : '';
+    const tEl = $('turn');
+    if (!cur) tEl.innerHTML = '';
+    else {
+      const mine = isMine(cur);
+      const sig = `${d.turn}|${mine}`;
+      tEl.classList.toggle('mine', mine);
+      tEl.style.setProperty('--c', cur.color);
+      if (tEl.dataset.sig !== sig) {
+        tEl.dataset.sig = sig;
+        tEl.innerHTML = `<div class="tav"><img src="/nhan-vat/${cur.key}.webp" alt=""></div>
+          <div class="ttx"><small>${mine ? 'ĐẾN LƯỢT' : 'ĐANG CHƠI'}</small><b>${mine ? 'BẠN!' : cur.name}</b>
+          <em>${mine ? 'Bấm Đổ xúc xắc để đi' : charOf(cur.key).name}</em></div>`;
+        tEl.classList.remove('pop');
+        void tEl.offsetWidth;
+        tEl.classList.add('pop');
+      }
+    }
   }
   function renderButtons() {
     const me = myPlayer();
@@ -271,21 +296,18 @@ export function createGame(ctx) {
             houseObjs[i].push(h);
           }
         if (!ownerMarks[i]) {
-          const m = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.03, 24), new THREE.MeshStandardMaterial({ color: '#fff', emissive: '#fff', emissiveIntensity: 0.6, roughness: 0.4 }));
+          const m = createFlag();
           const c = board.tileMeshes[i].position;
           const inner = board.housePos(i, -1);
-          m.position.set(c.x + (c.x - inner.x) * 0.9, 0.175, c.z + (c.z - inner.z) * 0.9);
-          if (TILES[i].type !== 'prop') m.position.set(c.x, 0.175, c.z);
+          // cắm ở mép ngoài của ô, không che nhà và quân cờ
+          if (TILES[i].type === 'prop') m.position.set(c.x + (c.x - inner.x) * 1.15, 0.16, c.z + (c.z - inner.z) * 1.15);
+          else m.position.set(inner.x, 0.16, inner.z);
           scene.add(m);
           ownerMarks[i] = m;
         }
         const mk = ownerMarks[i];
         mk.visible = o.owner >= 0;
-        if (o.owner >= 0) {
-          const col = o.mortgaged ? '#6b6f80' : color;
-          mk.material.color.set(col);
-          mk.material.emissive.set(col);
-        }
+        if (o.owner >= 0) mk.userData.setColor(o.mortgaged ? '#6b6f80' : color);
       }
       // từ 3 khách sạn: vòng sáng cảnh báo dưới chân các khách sạn
       const glow = o.houses === 5 && hotelsBy[o.owner] >= 3;
@@ -989,10 +1011,88 @@ export function createGame(ctx) {
     begin(seats, rounds);
   }
 
+  // Ô chat trong phòng (chỉ khi chơi online)
+  function setupChat(room, you) {
+    const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    const tabs = document.querySelectorAll('[data-lt]');
+    const chat = $('chat');
+    const list = $('chat-list');
+    const badge = $('chat-badge');
+    let unread = 0;
+    let tab = 'log';
+    const chatTab = document.querySelector('[data-lt=chat]');
+    const peek = document.createElement('div');
+    peek.id = 'chat-peek';
+    $('log').append(peek);
+    let peekT = 0;
+    peek.addEventListener('click', () => show('chat'));
+    const show = (t) => {
+      tab = t;
+      tabs.forEach((b) => b.classList.toggle('on', b.dataset.lt === t));
+      $('log-list').hidden = t !== 'log';
+      chat.hidden = t !== 'chat';
+      if (t === 'chat') {
+        unread = 0;
+        badge.hidden = true;
+        chatTab.classList.remove('ping');
+        peek.classList.remove('show');
+        list.scrollTop = list.scrollHeight;
+        $('chat-input').focus();
+      }
+    };
+    tabs.forEach((b) => {
+      b.hidden = false;
+      b.addEventListener('click', () => (sfx.click(), show(b.dataset.lt)));
+    });
+    const nameOf = (cid) => room.members.find((m) => m.id === cid)?.name || 'Ai đó';
+    const colorOf = (cid) => VS.snap?.players.find((p) => p.cid === cid)?.color || '#9fb0ff';
+    function add(cid, text) {
+      const li = document.createElement('li');
+      const mine = cid === you;
+      li.className = mine ? 'me' : '';
+      li.innerHTML = `<b style="color:${colorOf(cid)}">${mine ? 'Bạn' : esc(nameOf(cid))}</b><span>${esc(text)}</span>`;
+      list.append(li);
+      while (list.children.length > 120) list.firstChild.remove();
+      list.scrollTop = list.scrollHeight;
+      if (!mine && tab !== 'chat') {
+        unread++;
+        badge.textContent = unread > 9 ? '9+' : unread;
+        badge.hidden = false;
+        sfx.chat();
+        // thẻ CHAT nhấp nháy + bong bóng xem trước tin nhắn, bấm để mở
+        chatTab.classList.add('ping');
+        peek.innerHTML = `<b style="color:${colorOf(cid)}">💬 ${esc(nameOf(cid))}</b><span>${esc(text)}</span><i>Bấm để xem chat</i>`;
+        peek.classList.remove('show');
+        void peek.offsetWidth;
+        peek.classList.add('show');
+        clearTimeout(peekT);
+        peekT = setTimeout(() => peek.classList.remove('show'), 5000);
+      }
+    }
+    let last = 0;
+    $('chat-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const inp = $('chat-input');
+      const text = inp.value.trim().slice(0, 200);
+      if (!text || performance.now() - last < 400) return;
+      last = performance.now();
+      inp.value = '';
+      sendTo('all', { k: 'chat', text });
+      add(you, text);
+    });
+    // phím tắt: Enter để mở chat khi chưa gõ gì
+    addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && tab !== 'chat' && document.activeElement === document.body) show('chat');
+    });
+    return add;
+  }
+
   // Chơi online: máy chủ phòng chia nhân vật, mọi người lật thẻ, rồi vào ván
   function startNet(room, you) {
+    const addChat = setupChat(room, you);
     const isHost = room.host === you;
     mode.kind = isHost ? 'host' : 'client';
+    document.body.classList.add('net');
     mode.myCid = you;
     mode.hostId = room.host;
     let revealed = new Set();
@@ -1022,6 +1122,7 @@ export function createGame(ctx) {
       }
       if (m.t !== 'msg') return;
       const d = m.data;
+      if (d.k === 'chat') return void (typeof d.text === 'string' && addChat(m.from, d.text.slice(0, 200)));
       if (isHost) {
         if (d.k === 'revealed') (revealed.add(m.from), tryBegin());
         else if (d.k === 'ans') {
@@ -1066,6 +1167,9 @@ export function createGame(ctx) {
     showDice,
     get pawns() {
       return Object.values(VS.pawns);
+    },
+    get flags() {
+      return ownerMarks.filter((m) => m && m.visible);
     },
     get mode() {
       return mode.kind;

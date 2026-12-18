@@ -72,6 +72,29 @@ function noise(t, dur, { vol = 0.3, type = 'bandpass', freq = 2000, q = 1, to = 
   s.stop(t + dur + 0.05);
 }
 
+// Tiếng còi trọng tài: sóng sine cao rung nhanh (viên bi trong còi) + tiếng hơi thổi
+function whistleBlast(t, dur, vol = 0.22) {
+  const o = ctx.createOscillator();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(2750, t);
+  const lfo = ctx.createOscillator();
+  lfo.frequency.value = 34;
+  const depth = ctx.createGain();
+  depth.gain.value = 170;
+  lfo.connect(depth).connect(o.frequency);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.02);
+  g.gain.setValueAtTime(vol, t + dur - 0.05);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(sfxGain);
+  o.start(t);
+  lfo.start(t);
+  o.stop(t + dur + 0.05);
+  lfo.stop(t + dur + 0.05);
+  noise(t, dur, { vol: vol * 0.25, freq: 3200, q: 2 });
+}
+
 const play = (fn) => {
   if (!ctx || !level('sfx')) return;
   fn(ctx.currentTime + 0.01);
@@ -119,6 +142,14 @@ export const sfx = {
     }),
   skill: () => play((t) => [76, 79, 83, 88, 91, 95].forEach((m, k) => tone(hz(m), t + k * 0.045, 0.35, { type: 'sine', vol: 0.15 }))),
   turn: () => play((t) => [79, 84].forEach((m, k) => tone(hz(m), t + k * 0.09, 0.18, { type: 'triangle', vol: 0.16 }))),
+  // tới lượt mình: tuýt… tuýttt!
+  whistle: () =>
+    play((t) => {
+      whistleBlast(t, 0.16);
+      whistleBlast(t + 0.24, 0.55);
+    }),
+  // tin nhắn chat mới: ting nhẹ
+  chat: () => play((t) => [84, 91].forEach((m, k) => tone(hz(m), t + k * 0.07, 0.22, { type: 'sine', vol: 0.14 }))),
   warn: () => play((t) => [0, 0.25].forEach((d) => tone(hz(81), t + d, 0.2, { type: 'square', vol: 0.1, cutoff: 3000 }))),
   bust: () => play((t) => [64, 63, 62, 61].forEach((m, k) => tone(hz(m - 12), t + k * 0.28, 0.35, { type: 'sawtooth', vol: 0.12, cutoff: 1200 }))),
   win: () =>

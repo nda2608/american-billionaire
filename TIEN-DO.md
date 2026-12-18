@@ -102,3 +102,16 @@ Mở `http://localhost:5179/my-de.html` (thêm `?theme=day` để vào thẳng b
 - Gói Free: ngủ sau ~15 phút không ai vào, lần mở đầu chờ ~50 giây. Phòng lưu trong RAM, server ngủ/khởi động lại thì mất phòng.
 - Chạy thử bản build trên máy: `npm run build` rồi `PORT=8090 npm start`.
 - Đã thử trên link thật: tạo phòng, khách vào bằng link, sẵn sàng, bắt đầu, lật thẻ, chơi vài lượt — đồng bộ đúng.
+
+## 2026-12-18 — Giao diện trong ván
+- Mặc định vào game: ban ngày + góc NGHIÊNG (`?theme=night` để vào ban đêm).
+- Tượng nhân vật to hơn (FIG_H 1.6, đế 0.27). Ô có chủ: cắm cờ đuôi nheo màu nhân vật (`createFlag` trong pieces.js, xám khi cầm cố, luôn quay về camera).
+- Bộ nút dời sang cột phải `#side`: thẻ điều khiển (lượt, ĐỔ XÚC XẮC, kỹ năng, ĐẤT CỦA TÔI, giao diện, góc nhìn) + khung Nhật ký/Chat. Điện thoại: cột thành thanh đáy.
+- `frameCamera()` (preview.js): canh bàn cờ vào khoảng trống giữa bảng người chơi, logo và cột phải bằng `camera.setViewOffset`.
+- Nền: thảm cỏ công viên vẽ bằng canvas cho cả ngày và đêm; đêm tối màu + 8 cột đèn công viên có vũng sáng. Bỏ quầng neon dưới bàn cờ.
+- Chat trong phòng (chỉ khi chơi online): thẻ 💬 CHAT cạnh Nhật ký, có số tin chưa đọc, chống chèn HTML.
+- Còn yếu: màn điện thoại, bảng người chơi 8 người vẫn che một phần bàn cờ.
+- (19/12) Bỏ cột đèn công viên; ban đêm dùng quầng ánh trăng dịu phủ lên cỏ (`moonGlow`). Bàn cờ chừa 28px dưới đáy, zoom xa nhất = khung mặc định (`controls.maxDistance = fitDist(29)`).
+- (19/12) Chữ ô cờ: mặt ô 320px/đơn vị (vẽ theo hệ 256 rồi scale), tên địa danh & giá to hơn, bỏ dòng tên bang trên ô đất. Chữ các bảng to hơn, nền kính đặc hơn.
+- (19/12) Tới lượt mình: tiếng còi trọng tài `sfx.whistle` (tuýt… tuýttt), tab ẩn thì nháy tiêu đề "🔔 TỚI LƯỢT BẠN!". Khung lượt mới (#turn): ảnh nhân vật + tên + dòng nhắc, lượt mình thì vàng phát sáng.
+- (19/12) Tin chat mới khi đang ở Nhật ký: tiếng "ting" `sfx.chat`, thẻ CHAT nhấp nháy đỏ + số tin, bong bóng xem trước 5 giây (bấm để mở chat).
