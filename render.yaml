@@ -1,0 +1,9 @@
+# Cấu hình cho Render.com (gói miễn phí): build bản hoàn chỉnh rồi chạy server/index.js
+services:
+  - type: web
+    name: american-billionaire
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /

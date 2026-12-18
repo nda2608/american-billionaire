@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Phố Kẹo — Cờ Tỷ Phú 3D</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <canvas id="scene"></canvas>
+
+    <div id="brand"><span class="pop">Phố</span> <span class="pop alt">Kẹo</span><small>Cờ Tỷ Phú 3D</small></div>
+    <div id="banner"></div>
+    <div id="dice-badge"></div>
+    <header id="players"></header>
+
+    <aside id="log" class="panel">
+      <h3>📜 Nhật ký</h3>
+      <ul id="log-list"></ul>
+    </aside>
+
+    <div id="view-controls" class="panel">
+      <button data-view="top" title="Nhìn thẳng từ trên xuống">2D</button>
+      <button data-view="tilt" title="Nghiêng nhẹ">Nghiêng</button>
+      <button data-view="3d" title="Góc nhìn 3D">3D</button>
+    </div>
+    <div id="hint">Kéo để xoay · Cuộn để phóng to · Phím Space để đổ</div>
+
+    <div id="turn-bar">
+      <div id="turn-label"></div>
+      <button id="roll-btn">🎲 Đổ xúc xắc</button>
+    </div>
+
+    <div id="tooltip" class="panel" hidden></div>
+    <div id="fx-layer"></div>
+    <div id="modal-backdrop" hidden><div id="modal" class="panel"></div></div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

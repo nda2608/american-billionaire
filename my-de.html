@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>American Billionaire</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Baloo+2:wght@600;700;800&family=Yellowtail&family=Alfa+Slab+One&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <canvas id="scene"></canvas>
+
+    <div id="logo">
+      <div class="stars">★ ★ ★ ★ ★</div>
+      <h1><span class="w">AMERICAN</span> <span class="r">BILLIONAIRE</span></h1>
+      <div id="round"></div>
+    </div>
+    <aside id="players" class="glass">
+      <h3>NGƯỜI CHƠI <b id="player-count"></b></h3>
+      <div id="player-list"></div>
+    </aside>
+
+    <aside id="log" class="glass">
+      <h3>NHẬT KÝ</h3>
+      <ul id="log-list"></ul>
+    </aside>
+
+    <div id="dice-show"></div>
+    <div id="bottom">
+      <div id="themes" class="glass">
+        <button data-theme-btn="day">☀ NGÀY</button>
+        <button data-theme-btn="night">☾ ĐÊM</button>
+      </div>
+      <div id="views" class="glass">
+        <button data-view="top">2D</button>
+        <button data-view="tilt">NGHIÊNG</button>
+        <button data-view="3d">3D</button>
+      </div>
+      <button id="skill" disabled></button>
+      <button id="roll" disabled>ĐỔ XÚC XẮC</button>
+      <button id="manage" class="glass" disabled>🏠 ĐẤT</button>
+      <div id="turn"></div>
+    </div>
+
+    <div id="topright"><div id="audio-btns" class="glass"></div><button id="rules-btn" class="glass">📖 LUẬT CHƠI</button><button id="exit-btn" class="glass" hidden>⏏ THOÁT</button></div>
+    <div id="exit-dlg"><div class="mbox"><h2>THOÁT VÁN?</h2><div class="mbody"><p>Ván đang chơi sẽ bị huỷ và quay về màn lật thẻ nhân vật.</p></div><div class="mbtns"><button class="pri" data-x="stay">Ở LẠI CHƠI</button><button data-x="quit">THOÁT</button></div></div></div>
+    <div id="toast"></div>
+    <div id="rules"><div class="rbox">
+      <button class="rclose" aria-label="Đóng">✕</button>
+      <h2>LUẬT CHƠI AMERICAN BILLIONAIRE</h2>
+      <div class="rtabs"><button data-rt="luat" class="on">Luật chơi</button><button data-rt="nv">Nhân vật &amp; kỹ năng</button></div>
+      <div class="rpane" data-rp="luat"></div>
+      <div class="rpane" data-rp="nv" hidden></div>
+    </div></div>
+    <div id="modal"><div class="mbox"></div></div>
+    <div id="reveal"></div>
+    <div id="lobby"></div>
+
+    <script type="module" src="/src/my-de/preview.js"></script>
+  </body>
+</html>
